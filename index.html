@@ -1,0 +1,1497 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI 각도 챌린지: 나만의 각도기</title>
+  <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="%232f6feb"/><path d="M6 24a10 10 0 0 1 20 0H6Z" fill="none" stroke="white" stroke-width="2.4"/><path d="M16 24V9M16 24l8-8M8 24h16" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>' />
+  <style>
+    :root {
+      --bg: #f7fafc;
+      --surface: #ffffff;
+      --surface-soft: #eef6ff;
+      --fg: #172033;
+      --muted: #64748b;
+      --border: #d9e4ef;
+      --accent: #2f6feb;
+      --accent-strong: #1957d2;
+      --coral: #ef5b4c;
+      --mint: #25a98b;
+      --warn: #d97706;
+      --shadow: 0 18px 50px rgba(23, 32, 51, 0.14);
+      --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 10% 8%, rgba(47, 111, 235, 0.10), transparent 28%),
+        linear-gradient(180deg, var(--bg), #fbfdff 58%, #f5fbf8);
+      color: var(--fg);
+      font-family: var(--font-body);
+      line-height: 1.5;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app-shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 36px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--accent);
+      color: var(--surface);
+      box-shadow: 0 12px 28px rgba(47, 111, 235, 0.24);
+      flex: 0 0 auto;
+    }
+
+    .brand-mark svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 38px);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .tab-list {
+      display: inline-grid;
+      grid-template-columns: repeat(2, minmax(128px, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .tab-button {
+      min-height: 42px;
+      border: 0;
+      border-radius: 8px;
+      padding: 0 16px;
+      color: var(--muted);
+      background: transparent;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tab-button[aria-selected="true"] {
+      color: var(--surface);
+      background: var(--accent);
+      box-shadow: 0 8px 20px rgba(47, 111, 235, 0.20);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.90);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 10px 36px rgba(23, 32, 51, 0.06);
+    }
+
+    .main-panel {
+      min-height: 640px;
+      overflow: hidden;
+    }
+
+    .side-panel {
+      padding: 18px;
+      position: sticky;
+      top: 18px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.94), rgba(247,250,252,0.86));
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.25;
+      letter-spacing: 0;
+    }
+
+    .panel-copy {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 16px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-weight: 800;
+      letter-spacing: 0;
+      transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--surface);
+      box-shadow: 0 10px 22px rgba(47, 111, 235, 0.22);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-strong);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--fg);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-coral {
+      background: var(--coral);
+      color: var(--surface);
+      box-shadow: 0 10px 22px rgba(239, 91, 76, 0.20);
+    }
+
+    .btn-coral:hover {
+      background: #dc4335;
+    }
+
+    .btn svg {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+    }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+      padding: 18px 20px 20px;
+    }
+
+    .mission-card {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .metric-card {
+      min-height: 102px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: var(--surface);
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .metric-value {
+      display: block;
+      margin-top: 6px;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1;
+      font-weight: 900;
+      letter-spacing: 0;
+    }
+
+    .metric-note {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .stage {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.92), rgba(244,249,255,0.92)),
+        repeating-linear-gradient(0deg, transparent 0 31px, rgba(47,111,235,0.055) 32px),
+        repeating-linear-gradient(90deg, transparent 0 31px, rgba(47,111,235,0.055) 32px);
+      overflow: hidden;
+    }
+
+    .protractor-svg {
+      width: 100%;
+      aspect-ratio: 720 / 420;
+      min-height: 340px;
+      touch-action: none;
+      user-select: none;
+      display: block;
+    }
+
+    .protractor-base {
+      stroke: var(--fg);
+      stroke-width: 3;
+      stroke-linecap: round;
+    }
+
+    .protractor-arc {
+      fill: rgba(255, 255, 255, 0.68);
+      stroke: var(--fg);
+      stroke-width: 2.5;
+    }
+
+    .tick {
+      stroke: var(--fg);
+      stroke-width: 1.2;
+      opacity: 0.62;
+    }
+
+    .tick.major {
+      stroke-width: 2;
+      opacity: 0.80;
+    }
+
+    .tick-label {
+      fill: var(--fg);
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 18px;
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+
+    .hidden-details .tick,
+    .hidden-details .tick-label,
+    .hidden-details .guide-line {
+      opacity: 0;
+    }
+
+    .guide-line {
+      stroke: rgba(100, 116, 139, 0.38);
+      stroke-width: 1;
+      stroke-dasharray: 3 5;
+    }
+
+    .angle-ray {
+      stroke: var(--coral);
+      stroke-width: 6;
+      stroke-linecap: round;
+      filter: drop-shadow(0 6px 10px rgba(239, 91, 76, 0.24));
+    }
+
+    .base-ray {
+      stroke: var(--accent);
+      stroke-width: 5;
+      stroke-linecap: round;
+      opacity: 0.85;
+    }
+
+    .angle-fill {
+      fill: rgba(239, 91, 76, 0.12);
+      stroke: rgba(239, 91, 76, 0.35);
+      stroke-width: 2;
+    }
+
+    .drag-handle {
+      fill: var(--surface);
+      stroke: var(--coral);
+      stroke-width: 5;
+      cursor: grab;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .drag-handle:focus-visible,
+    .vertex:focus-visible {
+      outline: none;
+      stroke-width: 7;
+      filter:
+        drop-shadow(0 0 0 rgba(0, 0, 0, 0))
+        drop-shadow(0 0 10px rgba(47, 111, 235, 0.58));
+    }
+
+    .center-dot {
+      fill: var(--fg);
+    }
+
+    .game-controls {
+      display: grid;
+      grid-template-columns: minmax(140px, 220px) minmax(180px, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 14px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.80);
+    }
+
+    .angle-readout {
+      min-height: 54px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px;
+      background: var(--surface);
+      font-size: 28px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-text {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .keyboard-guide {
+      margin: 0;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: rgba(238, 246, 255, 0.76);
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px 14px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .keyboard-guide strong {
+      color: var(--fg);
+      white-space: nowrap;
+    }
+
+    .panel-keyboard-guide {
+      margin: 18px 20px 0;
+    }
+
+    .key-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center;
+    }
+
+    .key-tip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    kbd {
+      min-width: 24px;
+      min-height: 24px;
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--fg);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.4;
+      text-align: center;
+      box-shadow: 0 1px 0 rgba(23, 32, 51, 0.05);
+    }
+
+    .result-strip {
+      min-height: 56px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: var(--surface-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .result-strip strong {
+      font-size: 17px;
+    }
+
+    .result-strip.success {
+      background: rgba(37, 169, 139, 0.10);
+      border-color: rgba(37, 169, 139, 0.34);
+    }
+
+    .result-strip.retry {
+      background: rgba(239, 91, 76, 0.09);
+      border-color: rgba(239, 91, 76, 0.30);
+    }
+
+    .side-stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    .score-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      padding: 16px;
+    }
+
+    .score-card h2,
+    .score-card h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .score-number {
+      margin: 10px 0;
+      font-size: 44px;
+      line-height: 1;
+      font-weight: 900;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .mini-row strong {
+      color: var(--fg);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .polygon-layout {
+      display: grid;
+      gap: 16px;
+      padding: 18px 20px 20px;
+    }
+
+    .formula-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      background: var(--surface-soft);
+    }
+
+    .formula-card p {
+      margin: 0;
+    }
+
+    .formula {
+      margin-top: 6px;
+      font-size: clamp(20px, 3vw, 30px);
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .polygon-stage {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.96), rgba(247,250,252,0.94)),
+        repeating-linear-gradient(0deg, transparent 0 35px, rgba(37,169,139,0.07) 36px),
+        repeating-linear-gradient(90deg, transparent 0 35px, rgba(37,169,139,0.07) 36px);
+      overflow: hidden;
+    }
+
+    .polygon-svg {
+      width: 100%;
+      aspect-ratio: 720 / 430;
+      min-height: 350px;
+      touch-action: none;
+      user-select: none;
+      display: block;
+    }
+
+    .triangle-shape {
+      fill: rgba(37, 169, 139, 0.14);
+      stroke: var(--mint);
+      stroke-width: 5;
+      stroke-linejoin: round;
+    }
+
+    .vertex {
+      fill: var(--surface);
+      stroke: var(--mint);
+      stroke-width: 5;
+      cursor: grab;
+      filter: drop-shadow(0 8px 12px rgba(37, 169, 139, 0.18));
+    }
+
+    .vertex:active {
+      cursor: grabbing;
+    }
+
+    .angle-chip rect {
+      fill: var(--surface);
+      stroke: var(--border);
+      stroke-width: 1.5;
+      rx: 9;
+    }
+
+    .angle-chip text {
+      fill: var(--fg);
+      font-size: 18px;
+      font-weight: 900;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tip-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .tip-box strong {
+      color: var(--fg);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .encouragement-modal {
+      width: min(440px, 100%);
+      border: 1px solid rgba(255,255,255,0.74);
+      border-radius: 20px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      text-align: center;
+      transform: translateY(8px);
+      animation: pop 0.2s ease forwards;
+    }
+
+    @keyframes pop {
+      to {
+        transform: translateY(0);
+      }
+    }
+
+    .buddy {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 12px;
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 30% 38%, var(--fg) 0 3px, transparent 4px),
+        radial-gradient(circle at 68% 38%, var(--fg) 0 3px, transparent 4px),
+        radial-gradient(circle at 50% 62%, rgba(239,91,76,0.88) 0 5px, transparent 6px),
+        linear-gradient(135deg, #fff7d1, #bfe8ff);
+      border: 2px solid rgba(47,111,235,0.28);
+      position: relative;
+      box-shadow: 0 10px 24px rgba(47, 111, 235, 0.16);
+    }
+
+    .buddy::before,
+    .buddy::after {
+      content: "";
+      position: absolute;
+      bottom: 10px;
+      width: 28px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(23, 32, 51, 0.50);
+    }
+
+    .buddy::before {
+      left: 14px;
+      transform: rotate(24deg);
+    }
+
+    .buddy::after {
+      right: 14px;
+      transform: rotate(-24deg);
+    }
+
+    .modal-title {
+      margin: 0;
+      color: var(--coral);
+      font-size: 26px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .modal-message {
+      margin: 10px auto 0;
+      color: var(--fg);
+      max-width: 30ch;
+      font-size: 16px;
+    }
+
+    .modal-tip {
+      margin: 16px 0;
+      padding: 14px;
+      border: 1px solid rgba(239, 91, 76, 0.25);
+      border-radius: 14px;
+      background: rgba(239, 91, 76, 0.07);
+      color: var(--fg);
+      font-weight: 700;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 960px) {
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .tab-list {
+        width: 100%;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .side-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .app-shell {
+        width: min(100% - 20px, 1180px);
+        padding-top: 14px;
+      }
+
+      .brand {
+        align-items: flex-start;
+      }
+
+      .brand-mark {
+        width: 38px;
+        height: 38px;
+      }
+
+      .tab-list,
+      .mission-card,
+      .game-controls,
+      .modal-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .panel-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .button-row,
+      .panel-header .button-row {
+        width: 100%;
+      }
+
+      .btn {
+        width: 100%;
+      }
+
+      .protractor-svg,
+      .polygon-svg {
+        min-height: 290px;
+      }
+
+      .result-strip {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .keyboard-guide {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 24a11 11 0 0 1 22 0H5Z" />
+            <path d="M16 24V9" />
+            <path d="M8 24h16" />
+            <path d="M16 24 25 15" />
+          </svg>
+        </div>
+        <div>
+          <h1>AI 각도 챌린지</h1>
+          <p class="subtitle">나만의 각도기로 어림하고, 도형의 비밀을 탐구해요.</p>
+        </div>
+      </div>
+
+      <div class="tab-list" role="tablist" aria-label="활동 선택">
+        <button class="tab-button" id="gameTab" type="button" role="tab" aria-selected="true" aria-controls="gamePanel">각도 어림 게임</button>
+        <button class="tab-button" id="polygonTab" type="button" role="tab" aria-selected="false" aria-controls="polygonPanel">다각형의 비밀</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel main-panel" id="gamePanel" role="tabpanel" aria-labelledby="gameTab">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">눈금 없이 목표 각도 맞히기</h2>
+            <p class="panel-copy">빨간 선을 드래그하거나 손잡이에 초점을 둔 뒤 방향키로 움직여 보세요. 오차 5도 이내면 성공입니다.</p>
+          </div>
+          <div class="button-row">
+            <button class="btn btn-primary" type="button" id="startGameButton">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m13 6 6 6-6 6" />
+              </svg>
+              게임 시작
+            </button>
+            <button class="btn btn-secondary" type="button" id="resetAngleButton">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7" />
+                <path d="M3 4v6h6" />
+              </svg>
+              45도로 맞춤
+            </button>
+          </div>
+        </div>
+
+        <div class="keyboard-guide panel-keyboard-guide" id="angleKeyboardGuide">
+          <strong>키보드 조작</strong>
+          <div class="key-list">
+            <span class="key-tip"><kbd>←</kbd><kbd>↑</kbd> 각도 크게</span>
+            <span class="key-tip"><kbd>→</kbd><kbd>↓</kbd> 각도 작게</span>
+            <span class="key-tip"><kbd>Shift</kbd> 함께 누르면 5도씩</span>
+            <span class="key-tip"><kbd>Home</kbd> 0도</span>
+            <span class="key-tip"><kbd>End</kbd> 180도</span>
+          </div>
+        </div>
+
+        <div class="game-layout">
+          <div class="mission-card" aria-live="polite">
+            <div class="metric-card">
+              <span class="metric-label">미션 각도</span>
+              <strong class="metric-value" id="missionValue">준비</strong>
+              <span class="metric-note" id="missionNote">게임 시작을 눌러 주세요.</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">현재 각도</span>
+              <strong class="metric-value" id="currentAngleValue">45도</strong>
+              <span class="metric-note" id="currentAngleNote">드래그 또는 방향키로 움직일 수 있어요.</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">마지막 점수</span>
+              <strong class="metric-value" id="lastScoreValue">-</strong>
+              <span class="metric-note" id="lastScoreNote">정답 확인 후 표시됩니다.</span>
+            </div>
+          </div>
+
+          <div class="stage">
+            <svg class="protractor-svg" id="protractorSvg" viewBox="0 0 720 420" role="img" aria-label="드래그해서 각도를 조절하는 반원형 각도기">
+              <path id="angleFill" class="angle-fill" d="" />
+              <path id="protractorArc" class="protractor-arc" d="M80 340 A280 280 0 0 1 640 340 L80 340 Z" />
+              <g id="protractorDetails"></g>
+              <line class="base-ray" x1="360" y1="340" x2="640" y2="340" />
+              <line class="protractor-base" x1="80" y1="340" x2="640" y2="340" />
+              <line id="angleRay" class="angle-ray" x1="360" y1="340" x2="0" y2="0" />
+              <circle class="center-dot" cx="360" cy="340" r="6" />
+              <circle id="dragHandle" class="drag-handle" cx="0" cy="0" r="15" tabindex="0" role="slider" aria-label="각도 조절 손잡이" aria-describedby="angleKeyboardGuide" aria-valuemin="0" aria-valuemax="180" aria-valuenow="45" aria-valuetext="45도" />
+            </svg>
+
+            <div class="game-controls">
+              <div class="angle-readout" id="angleReadout">45도</div>
+              <p class="status-text" id="gameStatus">게임을 시작하면 각도기 눈금이 숨어요. 감으로 맞혀 봅시다.</p>
+              <button class="btn btn-coral" type="button" id="checkAnswerButton">정답 확인</button>
+            </div>
+          </div>
+
+          <div class="result-strip" id="resultStrip" aria-live="polite">
+            <div>
+              <strong id="resultTitle">아직 결과가 없습니다.</strong>
+              <p class="status-text" id="resultMessage">미션을 시작한 뒤 빨간 선을 움직여 주세요.</p>
+            </div>
+            <button class="btn btn-secondary" type="button" id="newMissionButton">새 미션</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel main-panel" id="polygonPanel" role="tabpanel" aria-labelledby="polygonTab" hidden>
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">삼각형 세 각의 합 탐구</h2>
+            <p class="panel-copy">꼭짓점을 드래그하거나 꼭짓점에 초점을 둔 뒤 방향키로 움직여도 세 각의 합을 관찰할 수 있습니다.</p>
+          </div>
+          <button class="btn btn-secondary" type="button" id="resetTriangleButton">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7" />
+              <path d="M3 4v6h6" />
+            </svg>
+            삼각형 초기화
+          </button>
+        </div>
+
+        <div class="polygon-layout">
+          <div class="formula-card" aria-live="polite">
+            <p><strong>세 각의 합</strong></p>
+            <div class="formula" id="triangleFormula">60도 + 60도 + 60도 = 180도</div>
+          </div>
+
+          <div class="keyboard-guide" id="triangleKeyboardGuide">
+            <strong>키보드 조작</strong>
+            <div class="key-list">
+              <span class="key-tip"><kbd>Tab</kbd> 꼭짓점 선택</span>
+              <span class="key-tip"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> 꼭짓점 이동</span>
+              <span class="key-tip"><kbd>Shift</kbd> 함께 누르면 크게 이동</span>
+            </div>
+          </div>
+
+          <div class="polygon-stage">
+            <svg class="polygon-svg" id="polygonSvg" viewBox="0 0 720 430" role="img" aria-label="꼭짓점을 드래그해서 모양을 바꾸는 삼각형">
+              <polygon class="triangle-shape" id="triangleShape" points="" />
+              <g id="angleLabels"></g>
+              <g id="verticesGroup"></g>
+            </svg>
+          </div>
+
+          <div class="tip-box">
+            <strong>관찰 질문</strong>
+            꼭짓점 하나를 아주 크게 움직이면 각도들은 서로 어떻게 변하나요? 변한 세 각을 다시 더하면 어떤 수가 되나요?
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel side-panel" aria-label="활동 기록">
+        <div class="side-stack">
+          <div class="score-card">
+            <h2>나의 기록</h2>
+            <div class="score-number"><span id="bestScoreValue">0</span>점</div>
+            <div class="mini-row"><span>도전 횟수</span><strong id="attemptCount">0</strong></div>
+            <div class="mini-row"><span>성공 횟수</span><strong id="successCount">0</strong></div>
+            <div class="mini-row"><span>가장 작은 오차</span><strong id="bestAccuracyValue">0도 차이</strong></div>
+          </div>
+
+          <div class="score-card">
+            <h3>오늘의 힌트</h3>
+            <p class="status-text" style="margin-top: 10px;">90도는 직각, 180도는 쭉 편 각이에요. 그 사이를 반으로 나누면 45도와 135도를 떠올릴 수 있습니다.</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="encouragementBackdrop" role="presentation">
+    <div class="encouragement-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMessage">
+      <div class="buddy" aria-hidden="true"></div>
+      <h2 class="modal-title" id="modalTitle">아까워요!</h2>
+      <p class="modal-message" id="modalMessage">조금만 더 가까이 가면 맞힐 수 있어요.</p>
+      <div class="modal-tip" id="modalTip">기준선에서 10도씩 마음속으로 세어 보세요.</div>
+      <div class="modal-actions">
+        <button class="btn btn-coral" type="button" id="retryButton">다시 맞춰보기</button>
+        <button class="btn btn-secondary" type="button" id="closeModalButton">결과 살펴보기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const center = { x: 360, y: 340 };
+    const radius = 280;
+    const gameState = {
+      angle: 45,
+      mission: null,
+      hasChecked: false,
+      result: null,
+      attempts: 0,
+      success: 0,
+      bestScore: 0,
+      bestError: null,
+      modalOpen: false
+    };
+
+    const triangleDefault = [
+      { x: 150, y: 310 },
+      { x: 360, y: 82 },
+      { x: 590, y: 310 }
+    ];
+    let trianglePoints = triangleDefault.map((point) => ({ ...point }));
+
+    const encouragements = [
+      {
+        title: "아까워요, 거의 잡았어요!",
+        message: "빨간 선이 목표 각도 근처까지 잘 왔습니다.",
+        tip: "기준선에서 목표까지 10도씩 세고, 마지막은 조금만 더 움직여 보세요."
+      },
+      {
+        title: "좋은 시도예요!",
+        message: "각도 감각은 한 번에 자라는 게 아니라 조금씩 선명해져요.",
+        tip: "90도보다 작은지 큰지 먼저 판단한 뒤 다시 맞춰 보세요."
+      },
+      {
+        title: "다음 번엔 더 가까워져요!",
+        message: "이번 오차도 중요한 단서가 됩니다.",
+        tip: "방금 선이 너무 컸다면 왼쪽으로, 작았다면 오른쪽으로 살짝 옮겨 보세요."
+      },
+      {
+        title: "멋진 도전입니다!",
+        message: "틀린 답도 각도를 배우는 데 꼭 필요한 연습이에요.",
+        tip: "45도, 90도, 135도를 먼저 떠올리고 목표 각도와 비교해 보세요."
+      }
+    ];
+
+    const els = {
+      gameTab: document.getElementById("gameTab"),
+      polygonTab: document.getElementById("polygonTab"),
+      gamePanel: document.getElementById("gamePanel"),
+      polygonPanel: document.getElementById("polygonPanel"),
+      startGameButton: document.getElementById("startGameButton"),
+      resetAngleButton: document.getElementById("resetAngleButton"),
+      checkAnswerButton: document.getElementById("checkAnswerButton"),
+      newMissionButton: document.getElementById("newMissionButton"),
+      missionValue: document.getElementById("missionValue"),
+      missionNote: document.getElementById("missionNote"),
+      currentAngleValue: document.getElementById("currentAngleValue"),
+      currentAngleNote: document.getElementById("currentAngleNote"),
+      lastScoreValue: document.getElementById("lastScoreValue"),
+      lastScoreNote: document.getElementById("lastScoreNote"),
+      angleReadout: document.getElementById("angleReadout"),
+      gameStatus: document.getElementById("gameStatus"),
+      resultStrip: document.getElementById("resultStrip"),
+      resultTitle: document.getElementById("resultTitle"),
+      resultMessage: document.getElementById("resultMessage"),
+      bestScoreValue: document.getElementById("bestScoreValue"),
+      attemptCount: document.getElementById("attemptCount"),
+      successCount: document.getElementById("successCount"),
+      bestAccuracyValue: document.getElementById("bestAccuracyValue"),
+      protractorSvg: document.getElementById("protractorSvg"),
+      protractorDetails: document.getElementById("protractorDetails"),
+      angleRay: document.getElementById("angleRay"),
+      angleFill: document.getElementById("angleFill"),
+      dragHandle: document.getElementById("dragHandle"),
+      encouragementBackdrop: document.getElementById("encouragementBackdrop"),
+      modalTitle: document.getElementById("modalTitle"),
+      modalMessage: document.getElementById("modalMessage"),
+      modalTip: document.getElementById("modalTip"),
+      retryButton: document.getElementById("retryButton"),
+      closeModalButton: document.getElementById("closeModalButton"),
+      resetTriangleButton: document.getElementById("resetTriangleButton"),
+      polygonSvg: document.getElementById("polygonSvg"),
+      triangleShape: document.getElementById("triangleShape"),
+      angleLabels: document.getElementById("angleLabels"),
+      verticesGroup: document.getElementById("verticesGroup"),
+      triangleFormula: document.getElementById("triangleFormula")
+    };
+
+    function polarPoint(angle, distance = radius) {
+      const rad = angle * Math.PI / 180;
+      return {
+        x: center.x + Math.cos(rad) * distance,
+        y: center.y - Math.sin(rad) * distance
+      };
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function roundAngle(value) {
+      return Math.round(clamp(value, 0, 180));
+    }
+
+    function describeArc(angle) {
+      const end = polarPoint(angle, 68);
+      const largeArc = angle > 180 ? 1 : 0;
+      return `M ${center.x} ${center.y} L ${center.x + 68} ${center.y} A 68 68 0 ${largeArc} 0 ${end.x} ${end.y} Z`;
+    }
+
+    function renderProtractorDetails() {
+      const parts = [];
+      for (let angle = 0; angle <= 180; angle += 5) {
+        const isMajor = angle % 10 === 0;
+        const outer = polarPoint(angle, radius);
+        const inner = polarPoint(angle, isMajor ? radius - 26 : radius - 14);
+        parts.push(`<line class="tick ${isMajor ? "major" : ""}" x1="${outer.x.toFixed(2)}" y1="${outer.y.toFixed(2)}" x2="${inner.x.toFixed(2)}" y2="${inner.y.toFixed(2)}" />`);
+        if (isMajor) {
+          const guideEnd = polarPoint(angle, radius - 74);
+          const label = polarPoint(angle, radius - 48);
+          parts.push(`<line class="guide-line" x1="${center.x}" y1="${center.y}" x2="${guideEnd.x.toFixed(2)}" y2="${guideEnd.y.toFixed(2)}" />`);
+          parts.push(`<text class="tick-label" x="${label.x.toFixed(2)}" y="${label.y.toFixed(2)}" transform="rotate(${-angle + 90} ${label.x.toFixed(2)} ${label.y.toFixed(2)})">${angle}</text>`);
+        }
+      }
+      els.protractorDetails.innerHTML = parts.join("");
+    }
+
+    function updateAngleVisual() {
+      const end = polarPoint(gameState.angle);
+      els.angleRay.setAttribute("x2", end.x);
+      els.angleRay.setAttribute("y2", end.y);
+      els.dragHandle.setAttribute("cx", end.x);
+      els.dragHandle.setAttribute("cy", end.y);
+      els.dragHandle.setAttribute("aria-valuenow", String(roundAngle(gameState.angle)));
+      els.dragHandle.setAttribute("aria-valuetext", `${roundAngle(gameState.angle)}도`);
+      els.angleFill.setAttribute("d", describeArc(gameState.angle));
+
+      const shouldHide = gameState.mission !== null && !gameState.hasChecked;
+      els.protractorSvg.classList.toggle("hidden-details", shouldHide);
+      const angleText = `${roundAngle(gameState.angle)}도`;
+      els.angleReadout.textContent = shouldHide ? "비밀" : angleText;
+      els.currentAngleValue.textContent = shouldHide ? "비밀" : angleText;
+      els.currentAngleNote.textContent = shouldHide ? "정답 확인 전까지 숨겨져요." : "빨간 선의 현재 각도입니다.";
+    }
+
+    function setAngle(nextAngle) {
+      gameState.angle = roundAngle(nextAngle);
+      updateAngleVisual();
+    }
+
+    function randomMission() {
+      return (Math.floor(Math.random() * 31) + 3) * 5;
+    }
+
+    function startGame() {
+      gameState.mission = randomMission();
+      gameState.hasChecked = false;
+      gameState.result = null;
+      els.missionValue.textContent = `${gameState.mission}도`;
+      els.missionNote.textContent = "눈금 없이 어림해 보세요.";
+      els.lastScoreValue.textContent = "-";
+      els.lastScoreNote.textContent = "정답 확인 후 표시됩니다.";
+      els.resultStrip.className = "result-strip";
+      els.resultTitle.textContent = "미션이 시작되었습니다.";
+      els.resultMessage.textContent = "각도기 눈금은 잠시 숨어 있습니다. 빨간 선을 목표 각도에 맞춰 보세요.";
+      els.gameStatus.textContent = "빨간 손잡이를 드래그하거나 방향키로 움직인 뒤 정답 확인을 눌러 주세요.";
+      updateAngleVisual();
+    }
+
+    function scoreFromError(error) {
+      return Math.max(0, 100 - error * 2);
+    }
+
+    function checkAnswer() {
+      if (gameState.mission === null) {
+        startGame();
+        return;
+      }
+
+      const guessed = roundAngle(gameState.angle);
+      const error = Math.abs(guessed - gameState.mission);
+      const score = scoreFromError(error);
+      const correct = error <= 5;
+      gameState.hasChecked = true;
+      gameState.result = { guessed, error, score, correct };
+      gameState.attempts += 1;
+      if (correct) gameState.success += 1;
+      gameState.bestScore = Math.max(gameState.bestScore, score);
+      gameState.bestError = gameState.bestError === null ? error : Math.min(gameState.bestError, error);
+
+      els.lastScoreValue.textContent = `${score}`;
+      els.lastScoreNote.textContent = `오차 ${error}도`;
+      els.resultStrip.className = `result-strip ${correct ? "success" : "retry"}`;
+      els.resultTitle.textContent = correct ? "성공입니다!" : "조금 아까워요.";
+      els.resultMessage.textContent = correct
+        ? `미션 ${gameState.mission}도에 ${error}도 차이로 맞혔습니다.`
+        : `미션은 ${gameState.mission}도, 내 답은 ${guessed}도라서 ${error}도 차이가 났습니다.`;
+      els.gameStatus.textContent = correct
+        ? "정확한 어림이었습니다. 새 미션으로 이어가 보세요."
+        : "오차를 보고 빨간 선을 어느 방향으로 옮길지 생각해 보세요.";
+      renderScoreboard();
+      updateAngleVisual();
+
+      if (!correct) {
+        openEncouragement(error, guessed);
+      }
+    }
+
+    function openEncouragement(error, guessed) {
+      const message = encouragements[Math.min(encouragements.length - 1, Math.floor(error / 12))];
+      const direction = guessed < gameState.mission
+        ? `목표보다 ${error}도 작아요. 빨간 선을 더 크게 열어 보세요.`
+        : `목표보다 ${error}도 커요. 빨간 선을 조금 닫아 보세요.`;
+      els.modalTitle.textContent = message.title;
+      els.modalMessage.textContent = `${message.message} 지금 답은 ${guessed}도입니다. ${direction}`;
+      els.modalTip.textContent = message.tip;
+      els.encouragementBackdrop.classList.add("is-open");
+      gameState.modalOpen = true;
+      window.setTimeout(() => els.retryButton.focus(), 0);
+    }
+
+    function closeEncouragement() {
+      els.encouragementBackdrop.classList.remove("is-open");
+      gameState.modalOpen = false;
+      els.checkAnswerButton.focus();
+    }
+
+    function retryMission() {
+      gameState.hasChecked = false;
+      gameState.result = null;
+      els.resultStrip.className = "result-strip";
+      els.resultTitle.textContent = "다시 맞춰볼 차례입니다.";
+      els.resultMessage.textContent = "오차 힌트를 떠올리며 빨간 선을 조금만 조절해 보세요.";
+      els.gameStatus.textContent = "눈금이 다시 숨었습니다. 방금보다 더 가까이 맞혀 보세요.";
+      closeEncouragement();
+      updateAngleVisual();
+    }
+
+    function renderScoreboard() {
+      els.bestScoreValue.textContent = gameState.bestScore;
+      els.attemptCount.textContent = gameState.attempts;
+      els.successCount.textContent = gameState.success;
+      els.bestAccuracyValue.textContent = gameState.bestError === null ? "0도 차이" : `${gameState.bestError}도 차이`;
+    }
+
+    function setAngleFromPointer(event) {
+      const point = svgPoint(els.protractorSvg, event.clientX, event.clientY);
+      const dx = point.x - center.x;
+      const dy = center.y - point.y;
+      const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+      setAngle(angle);
+    }
+
+    function svgPoint(svg, clientX, clientY) {
+      const point = svg.createSVGPoint();
+      point.x = clientX;
+      point.y = clientY;
+      return point.matrixTransform(svg.getScreenCTM().inverse());
+    }
+
+    function handleAnglePointerDown(event) {
+      event.preventDefault();
+      els.dragHandle.focus({ preventScroll: true });
+      els.protractorSvg.setPointerCapture(event.pointerId);
+      setAngleFromPointer(event);
+      els.protractorSvg.addEventListener("pointermove", setAngleFromPointer);
+    }
+
+    function handleAnglePointerUp(event) {
+      if (els.protractorSvg.hasPointerCapture(event.pointerId)) {
+        els.protractorSvg.releasePointerCapture(event.pointerId);
+      }
+      els.protractorSvg.removeEventListener("pointermove", setAngleFromPointer);
+      els.dragHandle.focus({ preventScroll: true });
+    }
+
+    function handleAngleKeydown(event) {
+      const step = event.shiftKey ? 5 : 1;
+      const keyActions = {
+        ArrowLeft: step,
+        ArrowUp: step,
+        ArrowRight: -step,
+        ArrowDown: -step,
+        PageUp: 10,
+        PageDown: -10
+      };
+
+      if (event.key === "Home") {
+        event.preventDefault();
+        setAngle(0);
+        return;
+      }
+
+      if (event.key === "End") {
+        event.preventDefault();
+        setAngle(180);
+        return;
+      }
+
+      if (!(event.key in keyActions)) return;
+      event.preventDefault();
+      setAngle(gameState.angle + keyActions[event.key]);
+    }
+
+    function setTab(tabName) {
+      const isGame = tabName === "game";
+      els.gameTab.setAttribute("aria-selected", String(isGame));
+      els.polygonTab.setAttribute("aria-selected", String(!isGame));
+      els.gamePanel.hidden = !isGame;
+      els.polygonPanel.hidden = isGame;
+    }
+
+    function interiorAngle(prev, vertex, next) {
+      const a = { x: prev.x - vertex.x, y: prev.y - vertex.y };
+      const b = { x: next.x - vertex.x, y: next.y - vertex.y };
+      const dot = a.x * b.x + a.y * b.y;
+      const magA = Math.hypot(a.x, a.y);
+      const magB = Math.hypot(b.x, b.y);
+      const cos = clamp(dot / (magA * magB), -1, 1);
+      return Math.acos(cos) * 180 / Math.PI;
+    }
+
+    function integerAnglesThatSumTo180(angles) {
+      const floors = angles.map(Math.floor);
+      let remaining = 180 - floors.reduce((sum, value) => sum + value, 0);
+      const order = angles
+        .map((value, index) => ({ index, rest: value - Math.floor(value) }))
+        .sort((a, b) => b.rest - a.rest);
+      const result = [...floors];
+      for (let i = 0; i < remaining; i += 1) {
+        result[order[i % order.length].index] += 1;
+      }
+      return result;
+    }
+
+    function renderTriangle() {
+      els.triangleShape.setAttribute("points", trianglePoints.map((point) => `${point.x},${point.y}`).join(" "));
+      const exactAngles = trianglePoints.map((point, index) => {
+        const prev = trianglePoints[(index + trianglePoints.length - 1) % trianglePoints.length];
+        const next = trianglePoints[(index + 1) % trianglePoints.length];
+        return interiorAngle(prev, point, next);
+      });
+      const displayAngles = integerAnglesThatSumTo180(exactAngles);
+      const centroid = trianglePoints.reduce((acc, point) => ({ x: acc.x + point.x / 3, y: acc.y + point.y / 3 }), { x: 0, y: 0 });
+
+      els.triangleFormula.textContent = `${displayAngles[0]}도 + ${displayAngles[1]}도 + ${displayAngles[2]}도 = 180도`;
+      els.angleLabels.innerHTML = trianglePoints.map((point, index) => {
+        const towardCenter = Math.atan2(centroid.y - point.y, centroid.x - point.x);
+        const labelX = point.x + Math.cos(towardCenter) * 48;
+        const labelY = point.y + Math.sin(towardCenter) * 48;
+        return `
+          <g class="angle-chip" aria-label="${displayAngles[index]}도">
+            <rect x="${labelX - 34}" y="${labelY - 18}" width="68" height="36"></rect>
+            <text x="${labelX}" y="${labelY + 1}">${displayAngles[index]}도</text>
+          </g>
+        `;
+      }).join("");
+
+      els.verticesGroup.innerHTML = trianglePoints.map((point, index) => `
+        <circle class="vertex" data-index="${index}" cx="${point.x}" cy="${point.y}" r="15" tabindex="0" role="button" aria-label="${index + 1}번 꼭짓점, 방향키로 이동" aria-describedby="triangleKeyboardGuide" />
+      `).join("");
+    }
+
+    function triangleArea(points) {
+      const [a, b, c] = points;
+      return Math.abs(
+        a.x * (b.y - c.y) +
+        b.x * (c.y - a.y) +
+        c.x * (a.y - b.y)
+      ) / 2;
+    }
+
+    function shortestSide(points) {
+      return Math.min(
+        Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y),
+        Math.hypot(points[1].x - points[2].x, points[1].y - points[2].y),
+        Math.hypot(points[2].x - points[0].x, points[2].y - points[0].y)
+      );
+    }
+
+    function setTrianglePoint(index, point) {
+      const nextPoints = trianglePoints.map((trianglePoint) => ({ ...trianglePoint }));
+      nextPoints[index] = {
+        x: clamp(Math.round(point.x), 48, 672),
+        y: clamp(Math.round(point.y), 52, 368)
+      };
+      if (triangleArea(nextPoints) < 18000 || shortestSide(nextPoints) < 96) return false;
+      trianglePoints = nextPoints;
+      renderTriangle();
+      return true;
+    }
+
+    function focusVertex(index) {
+      const vertex = els.verticesGroup.querySelector(`[data-index="${index}"]`);
+      if (vertex) vertex.focus({ preventScroll: true });
+    }
+
+    function setTrianglePointFromPointer(index, event) {
+      const point = svgPoint(els.polygonSvg, event.clientX, event.clientY);
+      if (setTrianglePoint(index, point)) {
+        focusVertex(index);
+      }
+    }
+
+    function handleVertexKeydown(event) {
+      const target = event.target.closest(".vertex");
+      if (!target) return;
+
+      const step = event.shiftKey ? 24 : 8;
+      const index = Number(target.dataset.index);
+      const point = trianglePoints[index];
+      const moves = {
+        ArrowLeft: { x: -step, y: 0 },
+        ArrowRight: { x: step, y: 0 },
+        ArrowUp: { x: 0, y: -step },
+        ArrowDown: { x: 0, y: step }
+      };
+
+      if (!(event.key in moves)) return;
+      event.preventDefault();
+
+      const move = moves[event.key];
+      const didMove = setTrianglePoint(index, {
+        x: point.x + move.x,
+        y: point.y + move.y
+      });
+      if (didMove) focusVertex(index);
+    }
+
+    function handleVertexPointerDown(event) {
+      const target = event.target.closest(".vertex");
+      if (!target) return;
+      event.preventDefault();
+      const index = Number(target.dataset.index);
+      target.focus({ preventScroll: true });
+      els.polygonSvg.setPointerCapture(event.pointerId);
+      const move = (moveEvent) => setTrianglePointFromPointer(index, moveEvent);
+      const up = (upEvent) => {
+        if (els.polygonSvg.hasPointerCapture(upEvent.pointerId)) {
+          els.polygonSvg.releasePointerCapture(upEvent.pointerId);
+        }
+        els.polygonSvg.removeEventListener("pointermove", move);
+        els.polygonSvg.removeEventListener("pointerup", up);
+        els.polygonSvg.removeEventListener("pointercancel", up);
+      };
+      setTrianglePointFromPointer(index, event);
+      els.polygonSvg.addEventListener("pointermove", move);
+      els.polygonSvg.addEventListener("pointerup", up);
+      els.polygonSvg.addEventListener("pointercancel", up);
+    }
+
+    function bindEvents() {
+      els.gameTab.addEventListener("click", () => setTab("game"));
+      els.polygonTab.addEventListener("click", () => setTab("polygon"));
+      els.startGameButton.addEventListener("click", startGame);
+      els.newMissionButton.addEventListener("click", startGame);
+      els.checkAnswerButton.addEventListener("click", checkAnswer);
+      els.resetAngleButton.addEventListener("click", () => {
+        gameState.angle = 45;
+        updateAngleVisual();
+      });
+      els.protractorSvg.addEventListener("pointerdown", handleAnglePointerDown);
+      els.protractorSvg.addEventListener("pointerup", handleAnglePointerUp);
+      els.protractorSvg.addEventListener("pointercancel", handleAnglePointerUp);
+      els.dragHandle.addEventListener("keydown", handleAngleKeydown);
+      els.retryButton.addEventListener("click", retryMission);
+      els.closeModalButton.addEventListener("click", closeEncouragement);
+      els.encouragementBackdrop.addEventListener("click", (event) => {
+        if (event.target === els.encouragementBackdrop) closeEncouragement();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && gameState.modalOpen) closeEncouragement();
+      });
+      els.resetTriangleButton.addEventListener("click", () => {
+        trianglePoints = triangleDefault.map((point) => ({ ...point }));
+        renderTriangle();
+      });
+      els.polygonSvg.addEventListener("pointerdown", handleVertexPointerDown);
+      els.polygonSvg.addEventListener("keydown", handleVertexKeydown);
+    }
+
+    renderProtractorDetails();
+    bindEvents();
+    updateAngleVisual();
+    renderScoreboard();
+    renderTriangle();
+  </script>
+</body>
+</html>
